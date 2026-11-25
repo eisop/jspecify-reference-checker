@@ -1,6 +1,6 @@
 # The JSpecify Reference Checker
 
-This project is **under development** to become the **reference implementation** for the [JSpecify](http://jspecify.org) nullness specification (and later, its other specifications as well). The current goal we're working toward is conformance with version `0.3` of that spec, but it's not there yet.
+This project is **under development** to become the **reference implementation** for the [JSpecify](http://jspecify.org) nullness specification (and later, its other specifications as well). The current goal we're working toward is conformance with version `1.0` of that spec, but it's not there yet.
 
 ## A "reference" checker
 

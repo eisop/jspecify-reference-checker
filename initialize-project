@@ -1,6 +1,6 @@
 #!/bin/bash
-# Initializes the JSpecify reference checker project by downloading required
-# sibling projects.
+# Initializes the JSpecify reference checker project by cloning the JSpecify
+# annotated JDK into the sibling directory jdk.
 #
 # USAGE
 #
@@ -10,8 +10,8 @@
 #
 # Set SHALLOW=1 to clone sibling projects at depth 1.
 #
-# This script automatically tries to download your fork of
-# eisop/checker-framework, jspecify/jspecify, or jspecify/jdk, if they exist.
+# This script automatically tries to clone your fork of jspecify/jdk, if it
+# exists.
 # It uses the URL of the origin remote (the default remote created when cloning
 # a repo) to determine that.
 #

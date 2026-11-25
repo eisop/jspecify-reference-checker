@@ -56,13 +56,13 @@ import org.junit.runners.JUnit4;
  * <p>To configure:
  *
  * <ul>
- *   <li>Set the system property {@code JSpecifyConformanceTest.tests} to the location of the
+ *   <li>Set the system property {@code JSpecifyConformanceTest.inputs} to the location of the
  *       JSpecify conformance test sources.
  *   <li>Set the system property {@code JSpecifyConformanceTest.deps} to a colon-separated list of
  *       JARs that must be on the classpath when analyzing the JSpecify conformance test sources.
- *   <li>Set the sytem property {@code JSpecifyConformanceTest.report} to the location of the stored
- *       test report.
- *   <li>Do the same, but for {@code JSpecifyConformanceTest.samples.tests} and {@code
+ *   <li>Set the system property {@code JSpecifyConformanceTest.report} to the location of the
+ *       stored test report.
+ *   <li>Do the same, but for {@code JSpecifyConformanceTest.samples.inputs} and {@code
  *       JSpecifyConformanceTest.samples.report}, for running the conformance tests on the JSpecify
  *       samples directory.
  * </ul>
