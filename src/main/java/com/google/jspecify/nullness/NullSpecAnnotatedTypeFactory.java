@@ -113,6 +113,7 @@ import org.checkerframework.framework.util.defaults.QualifierDefaults;
 import org.checkerframework.framework.util.visualize.TypeInformationPresenter;
 import org.checkerframework.javacutil.AnnotationBuilder;
 import org.checkerframework.javacutil.ElementUtils;
+import org.checkerframework.javacutil.TreeUtils;
 import org.checkerframework.javacutil.TreeUtils.MemberReferenceKind;
 
 final class NullSpecAnnotatedTypeFactory
@@ -1905,7 +1906,9 @@ final class NullSpecAnnotatedTypeFactory
     private boolean areNullAndLambdaParameter(
         ExpressionTree u, ExpressionTree v, VariableTree lambdaParameter) {
       return isNullExpression(u)
-          && Objects.equals(elementFromUse(v), elementFromDeclaration(lambdaParameter));
+          && Objects.equals(
+              TreeUtils.elementFromTree(TreeUtils.withoutParens(v)),
+              elementFromDeclaration(lambdaParameter));
     }
 
     @Override
