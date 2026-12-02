@@ -184,8 +184,8 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   public TransferResult<CFValue, NullSpecStore> visitMethodInvocation(
       MethodInvocationNode node, TransferInput<CFValue, NullSpecStore> input) {
     TransferResult<CFValue, NullSpecStore> result = super.visitMethodInvocation(node, input);
-    NullSpecStore thenStore = input.getThenStore();
-    NullSpecStore elseStore = input.getElseStore();
+    NullSpecStore thenStore = result.getThenStore();
+    NullSpecStore elseStore = result.getElseStore();
     ExecutableElement method = node.getTarget().getMethod();
 
     boolean storeChanged = false;
@@ -852,9 +852,10 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   @Override
   public TransferResult<CFValue, NullSpecStore> visitInstanceOf(
       InstanceOfNode node, TransferInput<CFValue, NullSpecStore> input) {
-    CFValue resultValue = super.visitInstanceOf(node, input).getResultValue();
-    NullSpecStore thenStore = input.getThenStore();
-    NullSpecStore elseStore = input.getElseStore();
+    TransferResult<CFValue, NullSpecStore> result = super.visitInstanceOf(node, input);
+    CFValue resultValue = result.getResultValue();
+    NullSpecStore thenStore = result.getThenStore();
+    NullSpecStore elseStore = result.getElseStore();
     boolean storeChanged = refineNonNull(node.getOperand(), thenStore);
     // Where the test holds, the variable of a pattern that does not match null is non-null. A
     // pattern that matches null (only a type pattern nested in a record pattern can) instead gives
@@ -874,9 +875,10 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   @Override
   public TransferResult<CFValue, NullSpecStore> visitEqualTo(
       EqualToNode node, TransferInput<CFValue, NullSpecStore> input) {
-    CFValue resultValue = super.visitEqualTo(node, input).getResultValue();
-    NullSpecStore thenStore = input.getThenStore();
-    NullSpecStore elseStore = input.getElseStore();
+    TransferResult<CFValue, NullSpecStore> result = super.visitEqualTo(node, input);
+    CFValue resultValue = result.getResultValue();
+    NullSpecStore thenStore = result.getThenStore();
+    NullSpecStore elseStore = result.getElseStore();
     boolean storeChanged = storeNonNullAndNullIfComparesToNull(node, input, elseStore, thenStore);
     return new ConditionalTransferResult<>(resultValue, thenStore, elseStore, storeChanged);
   }
@@ -884,9 +886,10 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   @Override
   public TransferResult<CFValue, NullSpecStore> visitNotEqual(
       NotEqualNode node, TransferInput<CFValue, NullSpecStore> input) {
-    CFValue resultValue = super.visitNotEqual(node, input).getResultValue();
-    NullSpecStore thenStore = input.getThenStore();
-    NullSpecStore elseStore = input.getElseStore();
+    TransferResult<CFValue, NullSpecStore> result = super.visitNotEqual(node, input);
+    CFValue resultValue = result.getResultValue();
+    NullSpecStore thenStore = result.getThenStore();
+    NullSpecStore elseStore = result.getElseStore();
     boolean storeChanged = storeNonNullAndNullIfComparesToNull(node, input, thenStore, elseStore);
     return new ConditionalTransferResult<>(resultValue, thenStore, elseStore, storeChanged);
   }
