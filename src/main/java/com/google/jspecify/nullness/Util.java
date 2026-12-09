@@ -55,6 +55,7 @@ final class Util {
   final TypeMirror uncheckedExecutionException;
   final TypeElement javaLangClassElement;
   final Optional<ExecutableElement> classGetEnumConstantsElement;
+  final TypeElement javaLangEnumElement;
   final TypeMirror javaLangClassOfExtendsEnum;
   final Optional<ExecutableElement> classIsAnonymousClassElement;
   final Optional<ExecutableElement> classIsMemberClassElement;
@@ -157,7 +158,7 @@ final class Util {
         optionalOnlyExecutableWithName(javaLangClassElement, "getEnclosingClass");
     classIsArrayElement = onlyExecutableWithName(javaLangClassElement, "isArray");
     classGetComponentTypeElement = onlyExecutableWithName(javaLangClassElement, "getComponentType");
-    TypeElement javaLangEnumElement = e.getTypeElement("java.lang.Enum");
+    javaLangEnumElement = e.getTypeElement("java.lang.Enum");
     javaLangClassOfExtendsEnum =
         types.getDeclaredType(
             javaLangClassElement,

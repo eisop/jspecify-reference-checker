@@ -39,6 +39,7 @@ import static org.checkerframework.javacutil.TreeUtils.elementFromUse;
 import static org.checkerframework.javacutil.TreeUtils.isNullExpression;
 import static org.checkerframework.javacutil.TypesUtils.isCapturedTypeVariable;
 import static org.checkerframework.javacutil.TypesUtils.isPrimitive;
+import static org.checkerframework.javacutil.TypesUtils.upperBound;
 
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.CompilationUnitTree;
@@ -69,6 +70,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
 import javax.lang.model.util.Elements;
@@ -1277,12 +1279,10 @@ final class NullSpecAnnotatedTypeFactory
 
     if (isGetEnumConstantsOnEnumClass(tree, method, receiverType)) {
       /*
-       * This is not *completely* sound: getEnumConstants() on a Class<? extends Enum> can return
-       * null in at least two cases:
-       *
-       * - java.lang.Enum.class.getEnumConstants()
-       *
-       * - getClass().getEnumConstants() from within the body of an enum-value "subclass"
+       * This is not *completely* sound: a Class<? extends Enum<?>> or a Class<? extends MyEnum>
+       * can also be java.lang.Enum.class or the class of an enum constant with a body, for which
+       * getEnumConstants() returns null. isGetEnumConstantsOnEnumClass rejects those two only where
+       * the type of the receiver names them.
        */
       type.replaceAnnotation(minusNull);
     }
@@ -1406,8 +1406,42 @@ final class NullSpecAnnotatedTypeFactory
         || !Objects.equals(method, util.classGetEnumConstantsElement.get())) {
       return false;
     }
-    return types.isSubtype(
-        receiverTypeOfUse(tree, receiverType).getUnderlyingType(), util.javaLangClassOfExtendsEnum);
+    TypeMirror classType = receiverTypeOfUse(tree, receiverType).getUnderlyingType();
+    return types.isSubtype(classType, util.javaLangClassOfExtendsEnum)
+        && !isClassOfNonEnum(classType);
+  }
+
+  /**
+   * Returns whether {@code classType} is a {@code Class<T>} whose {@code T} names a subclass of
+   * {@code Enum} that is not an enum class, for which {@code Class.getEnumConstants()} returns
+   * null: {@code java.lang.Enum} itself, or the class of an enum constant with a body.
+   *
+   * <p>If {@code T} is a wildcard or a type variable, this looks at its upper bound. The class of
+   * an enum constant with a body has no subclasses, so such a bound is conclusive. A bound of
+   * {@code Enum} is not: it is how code refers to an arbitrary enum class.
+   */
+  private boolean isClassOfNonEnum(TypeMirror classType) {
+    if (classType.getKind() != DECLARED) {
+      return false;
+    }
+    List<? extends TypeMirror> typeArguments = ((DeclaredType) classType).getTypeArguments();
+    if (typeArguments.size() != 1) {
+      return false;
+    }
+    TypeMirror typeArgument = typeArguments.get(0);
+    TypeMirror bound = upperBound(typeArgument);
+    if (bound.getKind() != DECLARED) {
+      return false;
+    }
+    TypeElement boundElement = (TypeElement) ((DeclaredType) bound).asElement();
+    if (boundElement.equals(util.javaLangEnumElement)) {
+      return typeArgument.getKind() == DECLARED;
+    }
+    // An enum class extends Enum directly. The class of an enum constant with a body extends its
+    // enum class.
+    return !types.isSameType(
+        types.erasure(boundElement.getSuperclass()),
+        types.erasure(util.javaLangEnumElement.asType()));
   }
 
   /**
