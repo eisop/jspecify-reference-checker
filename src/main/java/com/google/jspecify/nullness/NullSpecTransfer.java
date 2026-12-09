@@ -33,7 +33,6 @@ import static org.checkerframework.javacutil.TypesUtils.isErasedSubtype;
 
 import com.sun.source.tree.EnhancedForLoopTree;
 import com.sun.source.tree.ExpressionTree;
-import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
@@ -48,6 +47,7 @@ import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.checkerframework.dataflow.analysis.ConditionalTransferResult;
 import org.checkerframework.dataflow.analysis.RegularTransferResult;
 import org.checkerframework.dataflow.analysis.TransferInput;
@@ -475,19 +475,14 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   private boolean refineFutureGetAnnotationFromIsAnnotationPresent(
       MethodInvocationNode isAnnotationPresentNode, NullSpecStore thenStore) {
     // TODO(cpovirk): Reduce duplication between this and refineFutureMapGetFromMapContainsKey.
-    Tree isAnnotationPresentReceiver = isAnnotationPresentNode.getTarget().getReceiver().getTree();
-    if (isAnnotationPresentReceiver == null) {
-      /*
-       * See discussion in refineFutureMapGetFromMapContainsKey below. Note that this case should be
-       * even rarer than that method's containsKeyReceiver case (an already rare case), since so few
-       * classes implement AnnotatedElement.
-       */
+    AnnotatedTypeMirror isAnnotationPresentReceiverType = receiverType(isAnnotationPresentNode);
+    if (isAnnotationPresentReceiverType == null) {
       return false;
     }
 
     AnnotatedElementAndAnnotationTypes types =
         new AnnotatedElementAndAnnotationTypes(
-            isAnnotationPresentReceiver, isAnnotationPresentNode.getArgument(0).getTree());
+            isAnnotationPresentReceiverType, isAnnotationPresentNode.getArgument(0).getTree());
     if (types.annotationAsDataflowValue == null) {
       return false;
     }
@@ -517,8 +512,8 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
     final CFValue annotationAsDataflowValue;
 
     AnnotatedElementAndAnnotationTypes(
-        Tree isAnnotationPresentReceiver, Tree isAnnotationPresentArgument) {
-      annotatedElementType = atypeFactory.getAnnotatedType(isAnnotationPresentReceiver);
+        AnnotatedTypeMirror annotatedElementType, Tree isAnnotationPresentArgument) {
+      this.annotatedElementType = annotatedElementType;
       AnnotatedTypeMirror argumentType = atypeFactory.getAnnotatedType(isAnnotationPresentArgument);
       /*
        * The argument's static type could be a type-variable type. We need it as a Class<T> so that
@@ -537,16 +532,12 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
 
   private boolean refineFutureMapGetFromMapContainsKeyOrPut(
       MethodInvocationNode containsKeyOrPutNode, NullSpecStore store) {
-    Tree containsKeyOrPutReceiver = containsKeyOrPutNode.getTarget().getReceiver().getTree();
-    if (containsKeyOrPutReceiver == null) {
-      /*
-       * TODO(cpovirk): Handle the case of a null containsKeyOrPutReceiver (probably
-       * ImplicitThisNode).
-       */
+    AnnotatedTypeMirror containsKeyOrPutReceiverType = receiverType(containsKeyOrPutNode);
+    if (containsKeyOrPutReceiverType == null) {
       return false;
     }
 
-    MapType mapType = new MapType(containsKeyOrPutReceiver);
+    MapType mapType = new MapType(containsKeyOrPutReceiverType);
     if (mapType.mapValueAsDataflowValue == null) {
       // A raw Map's value type carries no annotations, so createAbstractValue returns null.
       return false;
@@ -595,6 +586,17 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
     return storeChanged;
   }
 
+  /**
+   * Returns the type of the receiver of {@code node}, which calls an instance method. The receiver
+   * may be implicit: {@code this} or an enclosing instance.
+   *
+   * @return the type of the receiver, or null if {@code node} has no tree
+   */
+  private @Nullable AnnotatedTypeMirror receiverType(MethodInvocationNode node) {
+    MethodInvocationTree tree = node.getTree();
+    return tree == null ? null : atypeFactory.getReceiverType(tree);
+  }
+
   private List<ExecutableElement> methodAndOverrides(
       ExecutableElement method, AnnotatedTypeMirror receiver) {
     return getAllDeclaredSupertypes(receiver).stream()
@@ -618,10 +620,7 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
 
     Tree pathGetFileNameReceiver = pathGetFileNameNode.getTarget().getReceiver().getTree();
     if (pathGetFileNameReceiver == null) {
-      /*
-       * TODO(cpovirk): Handle the case of a null pathGetFileNameReceiver (probably
-       * ImplicitThisNode). See the analogous case in refineFutureMapGetFromMapContainsKeyOrPut.
-       */
+      // The receiver is implicit, so it is not the variable of a foreach.
       return;
     }
     Element pathGetFileNameReceiverElement = elementFromTree(pathGetFileNameReceiver);
@@ -662,17 +661,13 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
 
   private void refineMapGetResultIfKeySetLoop(
       MethodInvocationNode mapGetNode, TransferResult<CFValue, NullSpecStore> result) {
-    Tree mapGetReceiver = mapGetNode.getTarget().getReceiver().getTree();
-    if (!(mapGetReceiver instanceof ExpressionTree)) {
-      /*
-       * TODO(cpovirk): Handle the case of a null mapGetReceiver (probably ImplicitThisNode).
-       * Handling that case will also require changing the code below that assumes a member select.
-       */
+    MethodInvocationTree mapGetTree = mapGetNode.getTree();
+    AnnotatedTypeMirror mapGetReceiverType = receiverType(mapGetNode);
+    if (mapGetTree == null || mapGetReceiverType == null) {
       return;
     }
-    ExpressionTree mapGetReceiverExpression = (ExpressionTree) mapGetReceiver;
     Element mapGetArgElement = elementFromTree(mapGetNode.getArgument(0).getTree());
-    MapType mapType = new MapType(mapGetReceiver);
+    MapType mapType = new MapType(mapGetReceiverType);
     if (mapType.mapValueAsDataflowValue == null) {
       // A raw Map's value type carries no annotations, so createAbstractValue returns null.
       return;
@@ -698,12 +693,6 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
         continue;
       }
       MethodInvocationTree forExpressionAsInvocation = (MethodInvocationTree) forExpression;
-      ExpressionTree forExpressionSelect = forExpressionAsInvocation.getMethodSelect();
-      if (!(forExpressionSelect instanceof MemberSelectTree)) {
-        continue;
-      }
-      ExpressionTree forExpressionReceiver =
-          ((MemberSelectTree) forExpressionSelect).getExpression();
 
       // Is the foreach over something.keySet()?
       ExecutableElement forExpressionElement = elementFromUse(forExpressionAsInvocation);
@@ -721,9 +710,17 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
         continue;
       }
 
-      // Is the receiver of map.get(...) the receiver of the foreach's something.keySet()?
-      if (!JavaExpression.fromTree(mapGetReceiverExpression)
-          .equals(JavaExpression.fromTree(forExpressionReceiver))) {
+      /*
+       * Is the receiver of map.get(...) the receiver of the foreach's something.keySet()? Either
+       * receiver may be implicit. The comparison of the types distinguishes `this` from an
+       * enclosing instance, which are equal as JavaExpressions.
+       */
+      if (!JavaExpression.getReceiver(mapGetTree)
+              .equals(JavaExpression.getReceiver(forExpressionAsInvocation))
+          || !atypeFactory.types.isSameType(
+              atypeFactory.types.erasure(mapGetReceiverType.getUnderlyingType()),
+              atypeFactory.types.erasure(
+                  atypeFactory.getReceiverType(forExpressionAsInvocation).getUnderlyingType()))) {
         continue;
       }
 
@@ -739,8 +736,8 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
     final AnnotatedTypeMirror type;
     final CFValue mapValueAsDataflowValue;
 
-    MapType(Tree receiverTree) {
-      type = atypeFactory.getAnnotatedType(receiverTree);
+    MapType(AnnotatedTypeMirror type) {
+      this.type = type;
       AnnotatedDeclaredType typeAsMap =
           (AnnotatedDeclaredType)
               atypeFactory.applyCaptureConversion(
