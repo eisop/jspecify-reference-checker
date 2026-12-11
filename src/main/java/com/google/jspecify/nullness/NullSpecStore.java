@@ -14,9 +14,24 @@
 
 package com.google.jspecify.nullness;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.Types;
+import org.checkerframework.dataflow.cfg.node.MethodInvocationNode;
 import org.checkerframework.dataflow.expression.JavaExpression;
+import org.checkerframework.dataflow.expression.MethodCall;
 import org.checkerframework.framework.flow.CFAbstractStore;
 import org.checkerframework.framework.flow.CFValue;
+import org.checkerframework.framework.type.GenericAnnotatedTypeFactory;
+import org.checkerframework.javacutil.ElementUtils;
 
 final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
   NullSpecStore(NullSpecAnalysis analysis, boolean sequentialSemantics) {
@@ -35,6 +50,66 @@ final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
    * is expected to typecheck. While not sound in general, rejecting these would cause false
    * positives on ordinary code.
    */
+  /**
+   * The methods of {@link java.util.Map} that can remove a mapping or change the value of a key, so
+   * that a refinement of {@code map.get(key)} from {@code map.containsKey(key)} or {@code
+   * map.put(key, value)} no longer holds.
+   */
+  private static final Set<String> MAP_MUTATORS =
+      new HashSet<>(
+          Arrays.asList(
+              "remove", "clear", "replace", "replaceAll", "compute", "computeIfPresent", "merge"));
+
+  /**
+   * Removes the refinements of method calls on the receiver of a call to a method of {@link
+   * java.util.Map} that can remove a mapping. This checker assumes that methods are pure ({@code
+   * -AassumePure}), so the store keeps the refinements of method calls after any other call.
+   */
+  @Override
+  public void updateForMethodCall(
+      MethodInvocationNode methodInvocationNode,
+      GenericAnnotatedTypeFactory<CFValue, NullSpecStore, ?, ?> atypeFactory,
+      CFValue val) {
+    if (isMapMutator(methodInvocationNode, atypeFactory)) {
+      JavaExpression receiver =
+          JavaExpression.fromNode(methodInvocationNode.getTarget().getReceiver());
+      List<MethodCall> toRemove = new ArrayList<>();
+      for (MethodCall call : methodCallExpressions.keySet()) {
+        if (call.getReceiver().equals(receiver)) {
+          toRemove.add(call);
+        }
+      }
+      for (MethodCall call : toRemove) {
+        methodCallExpressions.remove(call);
+      }
+    }
+    super.updateForMethodCall(methodInvocationNode, atypeFactory, val);
+  }
+
+  /**
+   * Returns true if the given call is to a method of {@link java.util.Map} that can remove a
+   * mapping or change the value of a key.
+   *
+   * @param node a method invocation
+   * @param atypeFactory the type factory
+   * @return true if the call is to a mutating method of a map
+   */
+  private static boolean isMapMutator(
+      MethodInvocationNode node, GenericAnnotatedTypeFactory<?, ?, ?, ?> atypeFactory) {
+    ExecutableElement method = node.getTarget().getMethod();
+    if (ElementUtils.isStatic(method)
+        || !MAP_MUTATORS.contains(method.getSimpleName().toString())) {
+      return false;
+    }
+    ProcessingEnvironment env = atypeFactory.getProcessingEnv();
+    TypeElement map = env.getElementUtils().getTypeElement("java.util.Map");
+    Types types = env.getTypeUtils();
+    TypeMirror receiverType = node.getTarget().getReceiver().getType();
+    return map != null
+        && receiverType.getKind() == TypeKind.DECLARED
+        && types.isSubtype(types.erasure(receiverType), types.erasure(map.asType()));
+  }
+
   @Override
   protected boolean shouldInsert(
       JavaExpression expr, CFValue value, boolean permitNondeterministic) {
