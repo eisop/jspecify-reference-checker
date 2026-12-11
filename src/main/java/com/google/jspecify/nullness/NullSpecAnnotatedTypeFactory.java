@@ -912,15 +912,14 @@ final class NullSpecAnnotatedTypeFactory
      * NullMarkedDirectUseOfNotNullMarkedBoundedTypeVariable.java.
      *
      * The first reason is how CF represents an annotated type-variable usage, so reading the
-     * declaration stays necessary even if CF gives every usage its declaration's bounds.
-     * getAnnotatedType(Element) caches its result, so this costs little. The exception is a bound
-     * computed by capture conversion; see `pastCapture`.
+     * declaration stays necessary even if CF gives every usage its declaration's bounds. The
+     * exception is a bound computed by capture conversion; see `pastCapture`.
      */
     if (type instanceof AnnotatedTypeVariable
         && !isCapturedTypeVariable(type.getUnderlyingType())
         && !pastCapture) {
       AnnotatedTypeVariable variable = (AnnotatedTypeVariable) type;
-      type = getAnnotatedType(variable.getUnderlyingType().asElement());
+      type = getFrozenAnnotatedType(variable.getUnderlyingType().asElement());
     }
 
     switch (type.getKind()) {
