@@ -45,6 +45,9 @@ class NewClassNonNull {
           public void run() {}
         });
     Lib.takeList(new ArrayList<>() {});
+    // The enclosing instance has unspecified nullness, which strict mode reports. The result of
+    // the creation is still non-null.
+    // :: error: (dereference)
     Lib.take(outer.new Inner() {});
     new Object() {}.hashCode();
   }

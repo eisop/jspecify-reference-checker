@@ -547,6 +547,12 @@ final class NullSpecVisitor extends BaseTypeVisitor<NullSpecAnnotatedTypeFactory
      */
     checkNoNullnessAnnotationsOnType(tree, tree.getIdentifier(), "new.object.annotated");
 
+    // `outer.new Inner()` throws NPE if `outer` is null (JLS 15.9.4).
+    ExpressionTree enclosingExpression = tree.getEnclosingExpression();
+    if (enclosingExpression != null) {
+      ensureNonNull(enclosingExpression);
+    }
+
     ExecutableElement constructor = elementFromUse(tree);
 
     checkForAtomicReferenceConstructorCall(tree, constructor);
