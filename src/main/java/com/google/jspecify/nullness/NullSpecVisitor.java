@@ -92,12 +92,14 @@ import org.checkerframework.javacutil.TypesUtils;
 
 final class NullSpecVisitor extends BaseTypeVisitor<NullSpecAnnotatedTypeFactory> {
   private final boolean checkImpl;
+  private final boolean strict;
   private final Util util;
 
   NullSpecVisitor(NullSpecChecker checker) {
     super(checker);
     this.util = atypeFactory.util;
     checkImpl = checker.hasOption("checkImpl");
+    strict = checker.hasOption("strict");
   }
 
   /**
@@ -255,6 +257,9 @@ final class NullSpecVisitor extends BaseTypeVisitor<NullSpecAnnotatedTypeFactory
    * <p>Inference errors are suppressed only when:
    *
    * <ul>
+   *   <li>The checker runs in strict mode: otherwise unspecified nullness does not make inference
+   *       fail, so a failure is a real one, such as a nullable argument for a type parameter that
+   *       the target type requires to be non-null,
    *   <li>All type parameters have null-inclusive (top) upper bounds,
    *   <li>The call has at most as many arguments as type parameters (ruling out multi-argument
    *       conflicts), and
@@ -264,7 +269,7 @@ final class NullSpecVisitor extends BaseTypeVisitor<NullSpecAnnotatedTypeFactory
   @Override
   protected void reportTypeArgumentInferenceFailure(
       ExpressionTree tree, AnnotatedExecutableType methodType, InferenceResult inferenceResult) {
-    if (!isSpuriousInferenceFailure(tree, methodType)) {
+    if (!strict || !isSpuriousInferenceFailure(tree, methodType)) {
       super.reportTypeArgumentInferenceFailure(tree, methodType, inferenceResult);
     }
   }
