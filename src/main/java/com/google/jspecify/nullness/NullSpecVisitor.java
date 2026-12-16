@@ -588,7 +588,7 @@ final class NullSpecVisitor extends BaseTypeVisitor<NullSpecAnnotatedTypeFactory
   private void checkForAtomicReferenceConstructorCall(
       ExpressionTree tree, ExecutableElement constructor) {
     // TODO(cpovirk): Also check AtomicReferenceArray.
-    if (nameMatches(constructor, "AtomicReference", "<init>")
+    if (nameMatches(constructor, "java.util.concurrent.atomic.AtomicReference", "<init>")
         && constructor.getParameters().isEmpty()) {
       AnnotatedTypeMirror typeArg =
           ((AnnotatedDeclaredType) atypeFactory.getAnnotatedType(tree)).getTypeArguments().get(0);

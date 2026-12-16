@@ -1214,7 +1214,8 @@ final class NullSpecAnnotatedTypeFactory
      *
      * Still, we may want to revisit all this.
      */
-    if (nameMatches(method, "Arrays", "copyOf") || nameMatches(method, "Arrays", "copyOfRange")) {
+    if (nameMatches(method, "java.util.Arrays", "copyOf")
+        || nameMatches(method, "java.util.Arrays", "copyOfRange")) {
       ((AnnotatedArrayType) type).getComponentType().replaceAnnotation(minusNull);
     }
 
@@ -1396,8 +1397,8 @@ final class NullSpecAnnotatedTypeFactory
   }
 
   private boolean isGetCauseOnInvocationTargetException(ExecutableElement method) {
-    return nameMatches(method, "InvocationTargetException", "getCause")
-        || nameMatches(method, "InvocationTargetException", "getTargetException");
+    return nameMatches(method, "java.lang.reflect.InvocationTargetException", "getCause")
+        || nameMatches(method, "java.lang.reflect.InvocationTargetException", "getTargetException");
   }
 
   private boolean isGetEnumConstantsOnEnumClass(
@@ -1465,7 +1466,7 @@ final class NullSpecAnnotatedTypeFactory
    * NullSpecVisitor#checkMethodReferenceAsOverride}.
    */
   boolean isClassCastAppliedToNonNullableType(MemberReferenceTree tree) {
-    if (!nameMatches(tree, "Class", "cast")) {
+    if (!nameMatches(tree, "java.lang.Class", "cast")) {
       return false;
     }
     AnnotatedExecutableType functionType = getFunctionTypeFromTree(tree);
@@ -1874,7 +1875,7 @@ final class NullSpecAnnotatedTypeFactory
 
     private boolean establishesStreamElementsAreNonNull(MethodInvocationTree invocation) {
       ExecutableElement method = elementFromUse(invocation);
-      if (!nameMatches(method, "Stream", "filter")) {
+      if (!nameMatches(method, "java.util.stream.Stream", "filter")) {
         return false;
       }
       ExpressionTree predicate = invocation.getArguments().get(0);
