@@ -5,6 +5,11 @@ on:
   pull_request:
   push:
     branches: [main-eisop, main]
+  # Weekly, to notice when a change to eisop/checker-framework master or jspecify/jspecify breaks
+  # this project between pushes here.
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 # Cancel a pull request's run when a newer commit is pushed to it.
 concurrency:
