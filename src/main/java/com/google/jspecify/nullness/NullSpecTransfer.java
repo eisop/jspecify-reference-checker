@@ -68,6 +68,7 @@ import org.checkerframework.dataflow.expression.FieldAccess;
 import org.checkerframework.dataflow.expression.JavaExpression;
 import org.checkerframework.dataflow.expression.LocalVariable;
 import org.checkerframework.dataflow.expression.MethodCall;
+import org.checkerframework.dataflow.expression.ThisReference;
 import org.checkerframework.framework.flow.CFAbstractAnalysis;
 import org.checkerframework.framework.flow.CFAbstractTransfer;
 import org.checkerframework.framework.flow.CFValue;
@@ -712,11 +713,17 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
 
       /*
        * Is the receiver of map.get(...) the receiver of the foreach's something.keySet()? Either
-       * receiver may be implicit. The comparison of the types distinguishes `this` from an
-       * enclosing instance, which are equal as JavaExpressions.
+       * receiver may be implicit. The implicit receiver from getReceiver is the `this` of the class
+       * that declares the method, so any two `this` references match here; the comparison of the
+       * types distinguishes `this` from an enclosing instance.
        */
-      if (!JavaExpression.getReceiver(mapGetTree)
-              .equals(JavaExpression.getReceiver(forExpressionAsInvocation))
+      JavaExpression mapGetReceiver = JavaExpression.getReceiver(mapGetTree);
+      JavaExpression keySetReceiver = JavaExpression.getReceiver(forExpressionAsInvocation);
+      boolean sameReceiver =
+          mapGetReceiver.equals(keySetReceiver)
+              || (mapGetReceiver instanceof ThisReference
+                  && keySetReceiver instanceof ThisReference);
+      if (!sameReceiver
           || !atypeFactory.types.isSameType(
               atypeFactory.types.erasure(mapGetReceiverType.getUnderlyingType()),
               atypeFactory.types.erasure(
