@@ -29,9 +29,18 @@ class StreamFilterNotNull {
     return s.filter(x -> (x) != null);
   }
 
+  Stream<Object> cast(Stream<@Nullable Object> s) {
+    return s.filter(x -> (Object) x != null);
+  }
+
   Stream<Object> conditional(Stream<@Nullable Object> s, boolean c, Object y) {
     // :: error: return.type.incompatible
     return s.filter(x -> (c ? x : y) != null);
+  }
+
+  Stream<Object> assignment(Stream<@Nullable Object> s, Object y) {
+    // :: error: return.type.incompatible
+    return s.filter(x -> (x = y) != null);
   }
 
   Stream<Object> literal(Stream<@Nullable Object> s) {

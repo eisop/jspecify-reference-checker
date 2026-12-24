@@ -1905,10 +1905,12 @@ final class NullSpecAnnotatedTypeFactory
 
     private boolean areNullAndLambdaParameter(
         ExpressionTree u, ExpressionTree v, VariableTree lambdaParameter) {
+      // Only a use of the parameter itself: `(x = y) != null` and `x[0] != null` also have the
+      // parameter as their element, but do not test it.
+      v = TreeUtils.withoutParensOrCasts(v);
       return isNullExpression(u)
-          && Objects.equals(
-              TreeUtils.elementFromTree(TreeUtils.withoutParens(v)),
-              elementFromDeclaration(lambdaParameter));
+          && v instanceof IdentifierTree
+          && Objects.equals(elementFromUse(v), elementFromDeclaration(lambdaParameter));
     }
 
     @Override
