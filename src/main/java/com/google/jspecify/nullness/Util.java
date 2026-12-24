@@ -253,23 +253,29 @@ final class Util {
     return element.getSimpleName().contentEquals(name);
   }
 
-  /*
-   * NOTE: This DOES NOT match methods that OVERRIDE the given method. For example,
-   * `nameMatches(method, "Map", "get")` will NOT match a call that is statically resolved to
-   * `HashMap.get`.
+  /**
+   * Returns whether {@code element} is the method (or, for {@code "<init>"}, a constructor) named
+   * {@code method} that is declared in the class with the fully qualified name {@code clazz}.
    *
-   * This is actually mildly convenient for least one existing caller: It ensures that we're looking
-   * at plain Stream.filter and not some hypothetical override. That means that we know that the
-   * return type is Stream<...>, rather than a subtype with more than one type parameters, with zero
-   * type parameters, or one type parameter whose "purpose" doesn't match that of Stream's own type
-   * parameter.
+   * <p>This DOES NOT match methods that OVERRIDE the given method. For example, {@code
+   * nameMatches(method, "java.util.Map", "get")} will NOT match a call that is statically resolved
+   * to {@code HashMap.get}.
    *
-   * Still, this might not be the behavior we desire in other cases.
+   * <p>This is actually mildly convenient for least one existing caller: It ensures that we're
+   * looking at plain Stream.filter and not some hypothetical override. That means that we know that
+   * the return type is Stream<...>, rather than a subtype with more than one type parameters, with
+   * zero type parameters, or one type parameter whose "purpose" doesn't match that of Stream's own
+   * type parameter.
    *
-   * TODO(cpovirk): Require a fully qualified class name (e.g., "java.util.Objects" vs. "Objects").
+   * <p>Still, this might not be the behavior we desire in other cases.
    */
   static boolean nameMatches(Element element, String clazz, String method) {
-    return nameMatches(element, method) && nameMatches(element.getEnclosingElement(), clazz);
+    if (!nameMatches(element, method)) {
+      return false;
+    }
+    Element enclosing = element.getEnclosingElement();
+    return enclosing instanceof TypeElement
+        && ((TypeElement) enclosing).getQualifiedName().contentEquals(clazz);
   }
 
   /** See caveats on {@link #nameMatches(Element, String, String)}. */

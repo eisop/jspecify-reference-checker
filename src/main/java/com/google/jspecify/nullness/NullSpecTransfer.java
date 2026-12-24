@@ -190,27 +190,27 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
 
     boolean storeChanged = false;
 
-    if (nameMatches(method, "Objects", "requireNonNull")
-        || nameMatches(method, "Preconditions", "checkNotNull")
-        || nameMatches(method, "Verify", "verifyNotNull")) {
+    if (nameMatches(method, "java.util.Objects", "requireNonNull")
+        || nameMatches(method, "com.google.common.base.Preconditions", "checkNotNull")
+        || nameMatches(method, "com.google.common.base.Verify", "verifyNotNull")) {
       // See the discussion of checkState and checkArgument below.
       storeChanged |= refineNonNull(node.getArgument(0), thenStore);
       storeChanged |= refineNonNull(node.getArgument(0), elseStore);
     }
 
-    if (nameMatches(method, "Class", "isInstance")) {
+    if (nameMatches(method, "java.lang.Class", "isInstance")) {
       storeChanged |= refineNonNull(node.getArgument(0), thenStore);
     }
 
-    if (nameMatches(method, "Strings", "isNullOrEmpty")) {
+    if (nameMatches(method, "com.google.common.base.Strings", "isNullOrEmpty")) {
       storeChanged |= refineNonNull(node.getArgument(0), elseStore);
     }
 
-    if (isCallTo(node, "Class", "getCanonicalName") && isOnClassLiteral(node)) {
+    if (isCallTo(node, "java.lang.Class", "getCanonicalName") && isOnClassLiteral(node)) {
       setResultValueToNonNull(result);
     }
 
-    if (isCallTo(node, "Class", "getClassLoader") && isOnClassLiteral(node)) {
+    if (isCallTo(node, "java.lang.Class", "getClassLoader") && isOnClassLiteral(node)) {
       /*
        * getClassLoader can return null for classes from the bootstrap class loader. Here, we assume
        * that it returns non-null -- but only if it's called on a class literal. That assumption is
@@ -288,8 +288,8 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
       setResultValueToNonNull(result);
     }
 
-    if ((nameMatches(method, "Preconditions", "checkState")
-            || nameMatches(method, "Preconditions", "checkArgument"))
+    if ((nameMatches(method, "com.google.common.base.Preconditions", "checkState")
+            || nameMatches(method, "com.google.common.base.Preconditions", "checkArgument"))
         && node.getArgument(0) instanceof NotEqualNode) {
       NotEqualNode notEqualNode = (NotEqualNode) node.getArgument(0);
       /*
@@ -309,8 +309,8 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
       storeChanged |= storeNonNullIfComparesToNull(notEqualNode, elseStore);
     }
 
-    if (nameMatches(method, "Class", "cast")
-        || nameMatches(method, "Optional", "orElse")
+    if (nameMatches(method, "java.lang.Class", "cast")
+        || nameMatches(method, "java.util.Optional", "orElse")
         || isValueOf(method, util.converterConvertElement)
         || isValueOf(method, util.optionalToJavaUtilElement)
         || isValueOf(method, util.optionalFromJavaUtilElement)) {
@@ -332,7 +332,7 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
     } else if (method.equals(util.objectsToStringTwoArgElement)) {
       // Just like the case above but for arg 1 instead of arg 0.
       narrowResultFromArgument(result, input, node.getArgument(1));
-    } else if (nameMatches(method, "System", "getProperty")) {
+    } else if (nameMatches(method, "java.lang.System", "getProperty")) {
       Node arg = node.getArgument(0);
       if (arg instanceof StringLiteralNode
           && ALWAYS_PRESENT_PROPERTY_VALUES.contains(((StringLiteralNode) arg).getValue())) {
@@ -346,7 +346,7 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
          */
         setResultValueToNonNull(result);
       }
-    } else if (nameMatches(method, "StandardSystemProperty", "value")) {
+    } else if (nameMatches(method, "com.google.common.base.StandardSystemProperty", "value")) {
       /*
        * The following is not completely safe -- not only for the reason discussed in the handling
        * of System.getProperty itself above but also because StandardSystemProperty provides
@@ -355,10 +355,10 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
        * TODO(cpovirk): Be more conservative for at least the known-not-to-be-present properties.
        */
       setResultValueToNonNull(result);
-    } else if (nameMatches(method, "Class", "getPackage")) {
+    } else if (nameMatches(method, "java.lang.Class", "getPackage")) {
       // This is not sound, but it's very likely to be safe inside Google.
       setResultValueToNonNull(result);
-    } else if (nameMatches(method, "Matcher", "group")) {
+    } else if (nameMatches(method, "java.util.regex.Matcher", "group")) {
       // Also not sound, but the alternative is a lot of noise.
       setResultValueToNonNull(result);
     }
@@ -793,10 +793,10 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   }
 
   private static boolean isGetClassLoaderClassOnThisGetClass(MethodInvocationNode node) {
-    if (!isCallTo(node, "Class", "getClassLoader")) {
+    if (!isCallTo(node, "java.lang.Class", "getClassLoader")) {
       return false;
     }
-    MethodInvocationNode getClassCall = receiverCallTo(node, "Object", "getClass");
+    MethodInvocationNode getClassCall = receiverCallTo(node, "java.lang.Object", "getClass");
     if (getClassCall == null) {
       return false;
     }
@@ -806,18 +806,19 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
   }
 
   private static boolean isGetThreadGroupOnCurrentThread(MethodInvocationNode node) {
-    return isCallTo(node, "Thread", "getThreadGroup")
-        && receiverCallTo(node, "Thread", "currentThread") != null;
+    return isCallTo(node, "java.lang.Thread", "getThreadGroup")
+        && receiverCallTo(node, "java.lang.Thread", "currentThread") != null;
   }
 
   private static boolean isGetSuperclassOnGetClass(MethodInvocationNode node) {
-    return (isCallTo(node, "Class", "getSuperclass")
-            || isCallTo(node, "Class", "getGenericSuperclass"))
-        && receiverCallTo(node, "Object", "getClass") != null;
+    return (isCallTo(node, "java.lang.Class", "getSuperclass")
+            || isCallTo(node, "java.lang.Class", "getGenericSuperclass"))
+        && receiverCallTo(node, "java.lang.Object", "getClass") != null;
   }
 
   private static boolean isReflectiveRead(MethodInvocationNode node) {
-    return isCallTo(node, "Field", "get") || isCallTo(node, "Method", "invoke");
+    return isCallTo(node, "java.lang.reflect.Field", "get")
+        || isCallTo(node, "java.lang.reflect.Method", "invoke");
   }
 
   private AnnotatedTypeMirror typeWithTopLevelAnnotationsOnly(
