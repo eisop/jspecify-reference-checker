@@ -33,6 +33,10 @@ class StreamFilterNotNull {
     return s.filter(x -> (Object) x != null);
   }
 
+  Stream<Object> parenthesizedBody(Stream<@Nullable Object> s) {
+    return s.filter(x -> (x != null));
+  }
+
   Stream<Object> conditional(Stream<@Nullable Object> s, boolean c, Object y) {
     // :: error: return.type.incompatible
     return s.filter(x -> (c ? x : y) != null);

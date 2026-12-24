@@ -1889,9 +1889,14 @@ final class NullSpecAnnotatedTypeFactory
             || memberReferenceTree.getName().contentEquals("nonNull");
       } else if (predicate instanceof LambdaExpressionTree) {
         LambdaExpressionTree lambdaExpressionTree = (LambdaExpressionTree) predicate;
-        if (lambdaExpressionTree.getBody().getKind() == NOT_EQUAL_TO) {
+        if (lambdaExpressionTree.getBodyKind() != LambdaExpressionTree.BodyKind.EXPRESSION) {
+          return false;
+        }
+        ExpressionTree body =
+            TreeUtils.withoutParens((ExpressionTree) lambdaExpressionTree.getBody());
+        if (body.getKind() == NOT_EQUAL_TO) {
           VariableTree lambdaParameter = lambdaExpressionTree.getParameters().get(0);
-          BinaryTree binaryTree = (BinaryTree) lambdaExpressionTree.getBody();
+          BinaryTree binaryTree = (BinaryTree) body;
           ExpressionTree left = binaryTree.getLeftOperand();
           ExpressionTree right = binaryTree.getRightOperand();
           return areNullAndLambdaParameter(left, right, lambdaParameter)
