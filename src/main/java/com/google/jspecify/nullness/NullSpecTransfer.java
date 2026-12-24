@@ -202,6 +202,17 @@ final class NullSpecTransfer extends CFAbstractTransfer<CFValue, NullSpecStore, 
       storeChanged |= refineNonNull(node.getArgument(0), thenStore);
     }
 
+    // Objects.nonNull(x) is `x != null` and Objects.isNull(x) is `x == null`.
+    if (nameMatches(method, "java.util.Objects", "nonNull")) {
+      storeChanged |= refineNonNull(node.getArgument(0), thenStore);
+      storeChanged |= storeNull(node.getArgument(0), input, elseStore);
+    }
+
+    if (nameMatches(method, "java.util.Objects", "isNull")) {
+      storeChanged |= storeNull(node.getArgument(0), input, thenStore);
+      storeChanged |= refineNonNull(node.getArgument(0), elseStore);
+    }
+
     if (nameMatches(method, "com.google.common.base.Strings", "isNullOrEmpty")) {
       storeChanged |= refineNonNull(node.getArgument(0), elseStore);
     }
