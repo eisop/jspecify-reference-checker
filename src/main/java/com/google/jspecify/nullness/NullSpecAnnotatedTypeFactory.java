@@ -1881,12 +1881,8 @@ final class NullSpecAnnotatedTypeFactory
       ExpressionTree predicate = invocation.getArguments().get(0);
       if (predicate instanceof MemberReferenceTree) {
         MemberReferenceTree memberReferenceTree = (MemberReferenceTree) predicate;
-        /*
-         * TODO(cpovirk): Ensure that it's java.lang.Class.isInstance or java.util.Objects.nonNull
-         * specifically.
-         */
-        return memberReferenceTree.getName().contentEquals("isInstance")
-            || memberReferenceTree.getName().contentEquals("nonNull");
+        return nameMatches(memberReferenceTree, "java.lang.Class", "isInstance")
+            || nameMatches(memberReferenceTree, "java.util.Objects", "nonNull");
       } else if (predicate instanceof LambdaExpressionTree) {
         LambdaExpressionTree lambdaExpressionTree = (LambdaExpressionTree) predicate;
         if (lambdaExpressionTree.getBody().getKind() == NOT_EQUAL_TO) {

@@ -51,6 +51,10 @@ class SameNamedUserClasses {
 
   static class Objects {
     static void requireNonNull(@Nullable Object o) {}
+
+    static boolean nonNull(@Nullable Object o) {
+      return true;
+    }
   }
 
   String arraysCopyOf(String s) {
@@ -88,5 +92,20 @@ class SameNamedUserClasses {
   Object libraryObjectsRequireNonNull(@Nullable Object o) {
     java.util.Objects.requireNonNull(o);
     return o;
+  }
+
+  java.util.stream.Stream<Object> filterNonNull(java.util.stream.Stream<@Nullable Object> s) {
+    // :: error: (return.type.incompatible)
+    return s.filter(Objects::nonNull);
+  }
+
+  java.util.stream.Stream<Object> filterLibraryNonNull(
+      java.util.stream.Stream<@Nullable Object> s) {
+    return s.filter(java.util.Objects::nonNull);
+  }
+
+  java.util.stream.Stream<Object> filterLibraryIsInstance(
+      java.util.stream.Stream<@Nullable Object> s) {
+    return s.filter(String.class::isInstance);
   }
 }
