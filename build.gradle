@@ -118,7 +118,6 @@ ext {
 }
 
 configurations {
-    errorproneJavac
     conformanceTestSuite {
         // When including a local JSpecify build, depend on the local test suite.
         // See https://docs.gradle.org/current/userguide/cross_project_publications.html#sec:variant-aware-sharing.
@@ -131,7 +130,7 @@ configurations {
 }
 
 java {
-    sourceCompatibility = 1.9
+    sourceCompatibility = 17
 }
 
 boolean useToolchains = (currentRuntimeJavaVersion != useJdkVersionInt)
@@ -186,7 +185,6 @@ dependencies {
     conformanceTestSuite libs.jspecify.conformanceTests
 
     if (errorproneSupportsCurrentJdk) {
-        errorproneJavac libs.errorProne.javac
         errorprone libs.errorProne.core
     }
 }
@@ -367,10 +365,6 @@ tasks.register('binaryStubDiffTest', JavaCompile) {
 
 
 tasks.withType(Test).configureEach {
-    if (!JavaVersion.current().java9Compatible) {
-        jvmArgs "-Xbootclasspath/p:${configurations.errorproneJavac.asPath}"
-    }
-
     // Required because checker-framework uses APIs from these modules.
     jvmArgs(javacOpens)
 
