@@ -17,6 +17,7 @@
 // methods are pure, so a call that passes the map to another method keeps the refinement.
 
 import java.util.Map;
+import java.util.TreeMap;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -41,6 +42,15 @@ class MapRefinementInvalidation {
   Object replaceAfterContainsKey(Map<String, Object> map, String key) {
     if (map.containsKey(key)) {
       map.computeIfPresent(key, (k, v) -> null);
+      // :: error: (return.type.incompatible)
+      return map.get(key);
+    }
+    return "";
+  }
+
+  Object pollAfterContainsKey(TreeMap<String, Object> map, String key) {
+    if (map.containsKey(key)) {
+      map.pollFirstEntry();
       // :: error: (return.type.incompatible)
       return map.get(key);
     }

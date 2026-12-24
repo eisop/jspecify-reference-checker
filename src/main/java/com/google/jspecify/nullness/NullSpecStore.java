@@ -43,22 +43,22 @@ final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
   }
 
   /**
-   * Stores refinements for method calls regardless of the {@code permitNondeterministic} flag.
-   *
-   * <p>This checker deliberately refines method calls: for example, {@code map.containsKey(key)}
-   * refines future {@code map.get(key)} calls, and {@code if (foo.bar() != null) foo.bar().baz()}
-   * is expected to typecheck. While not sound in general, rejecting these would cause false
-   * positives on ordinary code.
-   */
-  /**
-   * The methods of {@link java.util.Map} that can remove a mapping or change the value of a key, so
-   * that a refinement of {@code map.get(key)} from {@code map.containsKey(key)} or {@code
-   * map.put(key, value)} no longer holds.
+   * The methods of {@link java.util.Map} and its subtypes that can remove a mapping or change the
+   * value of a key, so that a refinement of {@code map.get(key)} from {@code map.containsKey(key)}
+   * or {@code map.put(key, value)} no longer holds.
    */
   private static final Set<String> MAP_MUTATORS =
       new HashSet<>(
           Arrays.asList(
-              "remove", "clear", "replace", "replaceAll", "compute", "computeIfPresent", "merge"));
+              "remove",
+              "clear",
+              "replace",
+              "replaceAll",
+              "compute",
+              "computeIfPresent",
+              "merge",
+              "pollFirstEntry",
+              "pollLastEntry"));
 
   /**
    * Removes the refinements of method calls on the receiver of a call to a method of {@link
@@ -110,6 +110,14 @@ final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
         && types.isSubtype(types.erasure(receiverType), types.erasure(map.asType()));
   }
 
+  /**
+   * Stores refinements for method calls regardless of the {@code permitNondeterministic} flag.
+   *
+   * <p>This checker deliberately refines method calls: for example, {@code map.containsKey(key)}
+   * refines future {@code map.get(key)} calls, and {@code if (foo.bar() != null) foo.bar().baz()}
+   * is expected to typecheck. While not sound in general, rejecting these would cause false
+   * positives on ordinary code.
+   */
   @Override
   protected boolean shouldInsert(
       JavaExpression expr, CFValue value, boolean permitNondeterministic) {
