@@ -46,4 +46,16 @@ class EqualityRefinementBranches {
       x.toString();
     }
   }
+
+  boolean not(boolean b) {
+    return !b;
+  }
+
+  // The stores of an argument's condition are not the stores of the call's result.
+  void conditionAsArgument(@Nullable Object x) {
+    if (not(x != null)) {
+      // :: error: dereference
+      x.toString();
+    }
+  }
 }
