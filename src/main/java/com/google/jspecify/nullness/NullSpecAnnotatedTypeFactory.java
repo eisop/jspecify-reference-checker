@@ -113,6 +113,7 @@ import org.checkerframework.framework.util.defaults.QualifierDefaults;
 import org.checkerframework.framework.util.visualize.TypeInformationPresenter;
 import org.checkerframework.javacutil.AnnotationBuilder;
 import org.checkerframework.javacutil.ElementUtils;
+import org.checkerframework.javacutil.TreeUtils;
 import org.checkerframework.javacutil.TreeUtils.MemberReferenceKind;
 
 final class NullSpecAnnotatedTypeFactory
@@ -1888,9 +1889,14 @@ final class NullSpecAnnotatedTypeFactory
             || memberReferenceTree.getName().contentEquals("nonNull");
       } else if (predicate instanceof LambdaExpressionTree) {
         LambdaExpressionTree lambdaExpressionTree = (LambdaExpressionTree) predicate;
-        if (lambdaExpressionTree.getBody().getKind() == NOT_EQUAL_TO) {
+        if (lambdaExpressionTree.getBodyKind() != LambdaExpressionTree.BodyKind.EXPRESSION) {
+          return false;
+        }
+        ExpressionTree body =
+            TreeUtils.withoutParens((ExpressionTree) lambdaExpressionTree.getBody());
+        if (body.getKind() == NOT_EQUAL_TO) {
           VariableTree lambdaParameter = lambdaExpressionTree.getParameters().get(0);
-          BinaryTree binaryTree = (BinaryTree) lambdaExpressionTree.getBody();
+          BinaryTree binaryTree = (BinaryTree) body;
           ExpressionTree left = binaryTree.getLeftOperand();
           ExpressionTree right = binaryTree.getRightOperand();
           return areNullAndLambdaParameter(left, right, lambdaParameter)
@@ -1904,7 +1910,11 @@ final class NullSpecAnnotatedTypeFactory
 
     private boolean areNullAndLambdaParameter(
         ExpressionTree u, ExpressionTree v, VariableTree lambdaParameter) {
+      // Only a use of the parameter itself: `(x = y) != null` and `x[0] != null` also have the
+      // parameter as their element, but do not test it.
+      v = TreeUtils.withoutParensOrCasts(v);
       return isNullExpression(u)
+          && v instanceof IdentifierTree
           && Objects.equals(elementFromUse(v), elementFromDeclaration(lambdaParameter));
     }
 
