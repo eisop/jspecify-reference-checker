@@ -16,8 +16,14 @@ if [ ! -e "${jspecify}" ]; then
   fi
 fi
 
+# The environment variable CHECKER_FRAMEWORK_JAR selects the Checker Framework. By default, it is the
+# one in a sibling checkout, if that has been built, and otherwise a release.
 checkerFrameworkDir="${dir}/../checker-framework/"
-checkerFrameworkJar="${checkerFrameworkDir}/checker/dist/checker.jar"
+checkerFrameworkJar="${CHECKER_FRAMEWORK_JAR:-${checkerFrameworkDir}/checker/dist/checker.jar}"
+if [ -n "${CHECKER_FRAMEWORK_JAR}" ] && [ ! -e "${CHECKER_FRAMEWORK_JAR}" ]; then
+  echo "CHECKER_FRAMEWORK_JAR does not exist: ${CHECKER_FRAMEWORK_JAR}" >&2
+  exit 2
+fi
 if [ ! -e "${checkerFrameworkJar}" ]; then
   # Keep the version in sync with ./settings.gradle and ./usage-demo/build.gradle.
   cfVersion="3.55.1-eisop1"
