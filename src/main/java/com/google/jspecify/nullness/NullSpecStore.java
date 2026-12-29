@@ -27,6 +27,9 @@ import javax.lang.model.util.Types;
 import org.checkerframework.dataflow.cfg.node.MethodInvocationNode;
 import org.checkerframework.dataflow.expression.JavaExpression;
 import org.checkerframework.dataflow.expression.MethodCall;
+import org.checkerframework.dataflow.expression.SuperReference;
+import org.checkerframework.dataflow.expression.ThisReference;
+import org.checkerframework.dataflow.util.NodeUtils;
 import org.checkerframework.framework.flow.CFAbstractStore;
 import org.checkerframework.framework.flow.CFValue;
 import org.checkerframework.framework.type.GenericAnnotatedTypeFactory;
@@ -69,12 +72,17 @@ final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
       MethodInvocationNode methodInvocationNode,
       GenericAnnotatedTypeFactory<CFValue, NullSpecStore, ?, ?> atypeFactory,
       CFValue val) {
+    super.updateForMethodCall(methodInvocationNode, atypeFactory, val);
+    // This must come after the call of the superclass's method, which stores the value of this
+    // call:
+    // in `m.remove(k); m.remove(k)`, the second call returns null even if the first one does not.
     if (isMapMutator(methodInvocationNode, atypeFactory)) {
       JavaExpression receiver =
-          JavaExpression.fromNode(methodInvocationNode.getTarget().getReceiver());
+          JavaExpression.fromNode(
+              NodeUtils.removeCasts(methodInvocationNode.getTarget().getReceiver()));
       List<MethodCall> toRemove = new ArrayList<>();
       for (MethodCall call : methodCallExpressions.keySet()) {
-        if (call.getReceiver().equals(receiver)) {
+        if (isSameObject(call.getReceiver(), receiver)) {
           toRemove.add(call);
         }
       }
@@ -82,7 +90,20 @@ final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
         methodCallExpressions.remove(call);
       }
     }
-    super.updateForMethodCall(methodInvocationNode, atypeFactory, val);
+  }
+
+  /**
+   * Returns true if the given receivers are equal, or if one of them is {@code this} and the other
+   * one is {@code super}.
+   *
+   * @param a a receiver
+   * @param b a receiver
+   * @return true if the given receivers are the same object
+   */
+  private static boolean isSameObject(JavaExpression a, JavaExpression b) {
+    return a.equals(b)
+        || (a instanceof ThisReference && b instanceof SuperReference)
+        || (a instanceof SuperReference && b instanceof ThisReference);
   }
 
   /**

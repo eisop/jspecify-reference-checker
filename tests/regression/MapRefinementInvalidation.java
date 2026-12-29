@@ -75,6 +75,36 @@ class MapRefinementInvalidation {
     return "";
   }
 
+  Object removeTwice(Map<String, Object> map, String key) {
+    if (map.containsKey(key)) {
+      Object first = map.remove(key);
+      first.toString();
+      // :: error: (return.type.incompatible)
+      return map.remove(key);
+    }
+    return "";
+  }
+
+  Object castReceiver(Map<String, Object> map, String key) {
+    if (map.containsKey(key)) {
+      ((TreeMap<String, Object>) map).remove(key);
+      // :: error: (return.type.incompatible)
+      return map.get(key);
+    }
+    return "";
+  }
+
+  abstract static class MyMap extends TreeMap<String, Object> {
+    Object superReceiver(String key) {
+      if (this.containsKey(key)) {
+        super.remove(key);
+        // :: error: (return.type.incompatible)
+        return this.get(key);
+      }
+      return "";
+    }
+  }
+
   // Must remain accepted.
   Object containsKey(Map<String, Object> map, String key) {
     if (map.containsKey(key)) {
