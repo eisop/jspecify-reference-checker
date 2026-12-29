@@ -22,7 +22,6 @@ import java.util.Set;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Types;
 import org.checkerframework.dataflow.cfg.node.MethodInvocationNode;
@@ -105,9 +104,9 @@ final class NullSpecStore extends CFAbstractStore<CFValue, NullSpecStore> {
     TypeElement map = env.getElementUtils().getTypeElement("java.util.Map");
     Types types = env.getTypeUtils();
     TypeMirror receiverType = node.getTarget().getReceiver().getType();
-    return map != null
-        && receiverType.getKind() == TypeKind.DECLARED
-        && types.isSubtype(types.erasure(receiverType), types.erasure(map.asType()));
+    // Do not erase the receiver's type: the erasure of an intersection type is only its first
+    // bound.
+    return map != null && types.isSubtype(receiverType, types.erasure(map.asType()));
   }
 
   /**

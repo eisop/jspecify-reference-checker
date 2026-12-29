@@ -57,6 +57,24 @@ class MapRefinementInvalidation {
     return "";
   }
 
+  <M extends Map<String, Object>> Object typeVariable(M map, String key) {
+    if (map.containsKey(key)) {
+      map.remove(key);
+      // :: error: (return.type.incompatible)
+      return map.get(key);
+    }
+    return "";
+  }
+
+  <M extends Object & Map<String, Object>> Object intersectionBound(M map, String key) {
+    if (map.containsKey(key)) {
+      map.remove(key);
+      // :: error: (return.type.incompatible)
+      return map.get(key);
+    }
+    return "";
+  }
+
   // Must remain accepted.
   Object containsKey(Map<String, Object> map, String key) {
     if (map.containsKey(key)) {
@@ -73,6 +91,13 @@ class MapRefinementInvalidation {
   Object otherMapMutated(Map<String, Object> map, Map<String, Object> other, String key) {
     if (map.containsKey(key)) {
       other.clear();
+      return map.get(key);
+    }
+    return "";
+  }
+
+  <M extends Map<String, Object>> Object typeVariableNotMutated(M map, String key) {
+    if (map.containsKey(key)) {
       return map.get(key);
     }
     return "";
