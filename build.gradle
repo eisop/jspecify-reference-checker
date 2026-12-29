@@ -472,17 +472,28 @@ tasks.register('deleteTestsBuild', Delete) {
 }
 clean.dependsOn('deleteTestsBuild')
 
+// The Checker Framework that this project is built with, as one jar file.
+def checkerFrameworkAllJar = checkerFramework != null
+        ? files("${checkerFramework.projectDir}/checker/dist/checker.jar")
+        : configurations.detachedConfiguration(
+        dependencies.create("io.github.eisop:checker:${libs.versions.checkerFramework.get()}:all") {
+            transitive = false
+        })
+
 tasks.register('demoTest', Exec) {
     group = 'verification'
     shouldRunAfter 'conformanceTests'
     dependsOn assemble
-    inputs.files('demo', 'SimpleSample.java', 'JdkSample.java')
+    inputs.files('demo', 'SimpleSample.java', 'JdkSample.java', checkerFrameworkAllJar)
+    // Without this, ./demo would use the jar in a sibling directory, if there is one.
+    def checkerFrameworkFiles = checkerFrameworkAllJar
     executable '/bin/sh'
     args 'demo', 'SimpleSample.java', 'JdkSample.java'
     ignoreExitValue = true
     def outputFile = layout.buildDirectory.file('demoTest-output.txt')
     outputs.file(outputFile)
     doFirst {
+        environment 'CHECKER_FRAMEWORK_JAR', checkerFrameworkFiles.singleFile
         errorOutput = Files.newOutputStream(outputFile.get().asFile.toPath())
     }
     doLast {
